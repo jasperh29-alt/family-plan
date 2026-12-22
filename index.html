@@ -99,6 +99,7 @@ button{background:linear-gradient(135deg,#6C63FF,#FF5FA2);color:#fff}
 .days{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;text-align:center;margin:.6rem 0}
 .wd{background:var(--bg);border-radius:12px;padding:.4rem .2rem;display:grid;gap:.1rem;font-size:.85rem}
 .we{font-size:1.6rem}
+.gbtn{width:100%;margin:.4rem 0 .2rem;background:#fff;color:#3c4043;border:1px solid #dadce0;border-radius:999px;padding:.7rem 1rem;font-weight:600}
 :focus-visible{outline:3px solid var(--cook);outline-offset:2px}
 </style>
 <style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style></head>
@@ -113,7 +114,7 @@ button{background:linear-gradient(135deg,#6C63FF,#FF5FA2);color:#fff}
 </main>
 <script type="module">
 import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut,sendPasswordResetEmail,GoogleAuthProvider,signInWithPopup,signInWithRedirect}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import{getFirestore,doc,onSnapshot,setDoc}from'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 // 1. PASTE YOUR FIREBASE SETTINGS HERE (Firebase console > Project settings > Your apps)
 const firebaseConfig={apiKey:'AIzaSyDj47irqVLqcirRlfzfkh1qx3SKioljaMs',authDomain:'family-planning-26a18.firebaseapp.com',projectId:'family-planning-26a18',appId:'1:277096501217:web:f3442001a90ed30f4bcca0'};
@@ -128,8 +129,9 @@ function save(){if(!ready)return;dirty=true;clearTimeout(timer);timer=setTimeout
 const authMsg=e=>{const c=String(e&&e.code||'');return c.includes('api-key')?'The Firebase settings in this file look wrong. Check the apiKey.':c==='auth/operation-not-allowed'?'Email/Password login isn’t turned on in Firebase yet.':['auth/invalid-credential','auth/wrong-password','auth/user-not-found'].includes(c)?'That email or password isn’t right, or this person hasn’t been added in Firebase yet.':c==='auth/invalid-email'?'That doesn’t look like an email address.':c==='auth/network-request-failed'?'No connection. Try again.':c==='auth/too-many-requests'?'Too many tries. Wait a few minutes and try again.':'Couldn’t log in ('+(c||'unknown error')+').'};
 function loginView(){const em=h('input',{type:'text',inputmode:'email',autocomplete:'username',placeholder:'Email','aria-label':'Email'}),pw=h('input',{type:'password',autocomplete:'current-password',placeholder:'Password','aria-label':'Password'});
 const go=async()=>{status('');try{await signInWithEmailAndPassword(authObj,em.value.trim(),pw.value)}catch(e){status(authMsg(e))}};
+const google=async()=>{status('');const pr=new GoogleAuthProvider();try{await signInWithPopup(authObj,pr)}catch(e){const c=String(e&&e.code);if(c==='auth/popup-blocked'||c==='auth/operation-not-supported-in-this-environment'){try{await signInWithRedirect(authObj,pr)}catch(x){status(authMsg(x))}}else if(c==='auth/unauthorized-domain')status('In Firebase, add '+location.hostname+' under Authentication > Settings > Authorized domains.');else if(c!=='auth/popup-closed-by-user'&&c!=='auth/cancelled-popup-request')status(authMsg(e))}};
 const forgot=async()=>{if(!em.value.trim())return em.focus();try{await sendPasswordResetEmail(authObj,em.value.trim());status('If that email has an account, a reset link is on its way.')}catch(e){status('Couldn’t send a reset email.')}};
-return h('section',{class:'card',onkeydown:e=>e.key==='Enter'&&go()},h('h2',{},'Log in'),h('p',{class:'lede'},'Use the email and password your family organiser set up for you.'),h('div',{class:'form'},em,pw),h('div',{class:'add',style:'margin-top:.8rem'},h('button',{onclick:go},'Log in'),h('button',{class:'g',onclick:forgot},'Forgot password?')))}
+return h('section',{class:'card',onkeydown:e=>e.key==='Enter'&&go()},h('h2',{},'Log in'),h('button',{class:'gbtn',onclick:google},'Sign in with Google'),h('p',{class:'lede'},'Or use the email and password your family organiser set up for you.'),h('div',{class:'form'},em,pw),h('div',{class:'add',style:'margin-top:.8rem'},h('button',{onclick:go},'Log in'),h('button',{class:'g',onclick:forgot},'Forgot password?')))}
 const del=(label,fn)=>editable&&h('button',{class:'g','aria-label':label,onclick:fn},'Remove');
 function rmMember(m){state.members=state.members.filter(x=>x!==m);state.plans.forEach(p=>{p.who=p.who.filter(x=>x!==m.id);if(p.cook===m.id)p.cook='';if(p.clean===m.id)p.clean=''});if(!state.members.length)setup=true;render();save()}
 function chipSel(cls,label,ph,val,on){const s=h('select',{'aria-label':label,disabled:!editable,onchange:e=>{on(e.target.value);e.target.parentNode.classList.toggle('open',!e.target.value)}},h('option',{value:''},ph),state.members.map(m=>h('option',{value:m.id,selected:m.id===val},m.name)));return h('label',{class:'chip '+cls+(mem(val)?'':' open')},h('span',{},label),s)}
